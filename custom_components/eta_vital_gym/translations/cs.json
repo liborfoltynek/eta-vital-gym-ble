@@ -1,0 +1,97 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ETA Vital Gym",
+        "description": "Zadejte adresu váhy. Odhady povolte pouze pro svůj profil.",
+        "data": {
+          "address": "Bluetooth MAC adresa",
+          "composition": "Povolit odhady tělesného složení",
+          "sex": "Pohlaví (profil algoritmu)",
+          "height_cm": "Výška (cm)",
+          "age": "Věk (roky)"
+        }
+      },
+      "confirm": {
+        "title": "ETA Vital Gym",
+        "description": "Nastavte nalezenou váhu.",
+        "data": {
+          "composition": "Povolit odhady tělesného složení",
+          "sex": "Pohlaví (profil algoritmu)",
+          "height_cm": "Výška (cm)",
+          "age": "Věk (roky)"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Neplatná Bluetooth adresa"
+    },
+    "abort": {
+      "already_configured": "Váha už je nastavena",
+      "already_in_progress": "Nastavení již probíhá",
+      "unsupported": "Nepodporované zařízení"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Profil",
+        "data": {
+          "composition": "Povolit odhady tělesného složení",
+          "sex": "Pohlaví (profil algoritmu)",
+          "height_cm": "Výška (cm)",
+          "age": "Věk (roky)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "weight": {
+        "name": "Hmotnost"
+      },
+      "pulse": {
+        "name": "Tep"
+      },
+      "bmi": {
+        "name": "BMI"
+      },
+      "delta": {
+        "name": "Změna hmotnosti"
+      },
+      "measured": {
+        "name": "Poslední vážení"
+      },
+      "raw1": {
+        "name": "RAW 1"
+      },
+      "raw2": {
+        "name": "RAW 2"
+      },
+      "raw3": {
+        "name": "RAW 3"
+      },
+      "impedance": {
+        "name": "Odhad impedance"
+      },
+      "fat": {
+        "name": "Odhad tělesného tuku"
+      },
+      "water": {
+        "name": "Odhad tělesné vody"
+      },
+      "muscle": {
+        "name": "Odhad svalů"
+      },
+      "fat_kg": {
+        "name": "Odhad hmotnosti tuku"
+      },
+      "lean": {
+        "name": "Odhad beztukové hmoty"
+      },
+      "muscle_kg": {
+        "name": "Odhad svalové hmoty"
+      }
+    }
+  }
+}

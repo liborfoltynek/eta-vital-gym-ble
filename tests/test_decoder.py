@@ -1,0 +1,86 @@
+"""Synthetic and anonymized-format fixtures, no real measurements or addresses."""
+import sys
+import types
+from pathlib import Path
+from datetime import datetime, timezone
+import unittest
+
+# Load pure decoding code without importing the HA runtime.
+name = "custom_components.eta_vital_gym"
+package = types.ModuleType(name)
+package.__path__ = [str(Path(__file__).resolve().parents[1] / "custom_components" / "eta_vital_gym")]
+sys.modules[name] = package
+from custom_components.eta_vital_gym.decoder import Measurements, decode
+from custom_components.eta_vital_gym.body_composition import BodyCompositionProfile, Sex
+
+MAC = "C1:11:22:33:44:55"
+STAMP = 1800000000
+NOW = datetime.fromtimestamp(STAMP, timezone.utc)
+
+
+def frame(stamp=STAMP, mass=8100, pulse=72, flag=0x80, phase=0xA5, raw=None):
+    data = bytes.fromhex("112233445500") + stamp.to_bytes(4,"little")
+    data += bytes([phase,flag]) + mass.to_bytes(2,"little") + bytes([0,pulse,0])
+    if raw is not None:
+        data += b"".join(x.to_bytes(2,"little") for x in raw)
+    return data
+
+
+class DecoderTest(unittest.TestCase):
+    def setUp(self):
+        self.m = Measurements(MAC, BodyCompositionProfile(Sex.MALE, 180, 35))
+
+    def test_foreign_or_invalid_payload(self):
+        for mac,data in [("C1:12:22:33:44:55",frame()), (MAC,b""), (MAC,frame()[:-1])]:
+            self.assertIsNone(decode(mac,data))
+
+    def test_final_only_and_duplicates(self):
+        self.assertFalse(self.m.feed(frame(flag=0,phase=1),0,NOW))
+        self.assertTrue(self.m.feed(frame(),1,NOW))
+        self.assertEqual(self.m.values["weight"],81)
+        self.assertEqual(self.m.values["pulse"],72)
+        self.assertFalse(self.m.feed(frame(),2,NOW))
+        self.assertTrue(self.m.feed(frame(stamp=STAMP+60,mass=8120),61,NOW))
+        self.assertEqual(self.m.values["delta"],0.2)
+
+    def test_matching_impedance(self):
+        self.assertFalse(self.m.feed(frame(stamp=STAMP-1,flag=0,raw=(4000,5000,100)),0,NOW))
+        self.assertTrue(self.m.feed(frame(),1,NOW))
+        self.assertEqual(self.m.values["impedance"],400)
+        self.assertIsNotNone(self.m.values["fat"])
+        self.assertTrue(self.m.feed(frame(stamp=STAMP+60,pulse=0),61,NOW))
+        self.assertIsNone(self.m.values["fat"])
+        self.assertIsNone(self.m.values["pulse"])
+
+    def test_mismatch_and_timeout(self):
+        for delay,mass in [(1,8200),(26,8100)]:
+            m=Measurements(MAC)
+            m.feed(frame(flag=0,raw=(4000,5000,100),mass=mass),0,NOW)
+            m.feed(frame(),delay,NOW)
+            self.assertIsNone(m.values["raw1"])
+
+    def test_weight_only(self):
+        m=Measurements(MAC)
+        m.feed(frame(flag=0,raw=(4000,5000,100)),0,NOW)
+        m.feed(frame(),1,NOW)
+        self.assertIsNone(m.values["fat"])
+        self.assertEqual(m.values["raw1"],4000)
+
+    def test_restore(self):
+        self.m.feed(frame(),0,NOW)
+        m=Measurements(MAC,saved=self.m.values)
+        self.assertEqual(m.values["weight"],81)
+        self.assertFalse(m.feed(frame(),1,NOW))
+
+    def test_new_session_clears_pending(self):
+        self.m.feed(frame(flag=0,raw=(4000,5000,100)),0,NOW)
+        self.m.feed(frame(phase=0x0D,flag=0,mass=0),1,NOW)
+        self.m.feed(frame(),2,NOW)
+        self.assertIsNone(self.m.values["raw1"])
+
+    def test_zero_and_out_of_range(self):
+        for mass in (0,20001):
+            self.assertFalse(self.m.feed(frame(mass=mass),0,NOW))
+
+if __name__=="__main__":
+    unittest.main()

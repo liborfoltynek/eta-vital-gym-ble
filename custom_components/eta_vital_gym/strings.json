@@ -1,0 +1,97 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ETA Vital Gym",
+        "description": "Enter the scale address. Enable estimates only for your own profile.",
+        "data": {
+          "address": "Bluetooth MAC address",
+          "composition": "Enable body composition estimates",
+          "sex": "Sex (algorithm profile)",
+          "height_cm": "Height (cm)",
+          "age": "Age (years)"
+        }
+      },
+      "confirm": {
+        "title": "ETA Vital Gym",
+        "description": "Configure the discovered scale.",
+        "data": {
+          "composition": "Enable body composition estimates",
+          "sex": "Sex (algorithm profile)",
+          "height_cm": "Height (cm)",
+          "age": "Age (years)"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Invalid Bluetooth address"
+    },
+    "abort": {
+      "already_configured": "Scale already configured",
+      "already_in_progress": "Setup is already in progress",
+      "unsupported": "Unsupported device"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Profile",
+        "data": {
+          "composition": "Enable body composition estimates",
+          "sex": "Sex (algorithm profile)",
+          "height_cm": "Height (cm)",
+          "age": "Age (years)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "weight": {
+        "name": "Weight"
+      },
+      "pulse": {
+        "name": "Pulse"
+      },
+      "bmi": {
+        "name": "BMI"
+      },
+      "delta": {
+        "name": "Weight change"
+      },
+      "measured": {
+        "name": "Last measurement"
+      },
+      "raw1": {
+        "name": "Raw 1"
+      },
+      "raw2": {
+        "name": "Raw 2"
+      },
+      "raw3": {
+        "name": "Raw 3"
+      },
+      "impedance": {
+        "name": "Estimated impedance"
+      },
+      "fat": {
+        "name": "Estimated body fat"
+      },
+      "water": {
+        "name": "Estimated body water"
+      },
+      "muscle": {
+        "name": "Estimated muscle percentage"
+      },
+      "fat_kg": {
+        "name": "Estimated fat mass"
+      },
+      "lean": {
+        "name": "Estimated lean mass"
+      },
+      "muscle_kg": {
+        "name": "Estimated muscle mass"
+      }
+    }
+  }
+}
