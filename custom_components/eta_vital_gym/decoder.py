@@ -1,8 +1,13 @@
 """Pure decoding logic for observed ETA Vital Gym 7779 advertisements (kg)."""
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from .body_composition import BodyCompositionProfile, BodyMeasurement, Sex, calculate_body_composition
+
+
+_LOGGER = logging.getLogger(__name__)
+MATCH_WINDOW = 25
 
 
 @dataclass(frozen=True)
@@ -64,17 +69,44 @@ class Measurements:
         self.profile = profile
         self.values = dict(saved or {})
         self.pending = None
+        self.last_final_seen = None
+        self.last_phase = None
         estimate(self.values, profile)
 
     def feed(self, payload: bytes, now: float, received_at: datetime) -> bool:
         frame = decode(self.address, payload)
         if frame is None:
             return False
+        phase = (len(payload), payload[10], payload[11])
+        if phase != self.last_phase:
+            _LOGGER.debug("BLE phase: length=%d, phase=0x%02x, flag=0x%02x, impedance present=%s",
+                          *phase, bool(frame.raw and frame.raw[0]))
+            self.last_phase = phase
         if not frame.final:
             if frame.raw:
-                self.pending = (now, frame)
+                # A Bluetooth proxy can deliver the final frame before the impedance frame.
+                # Only amend a recent live measurement with matching mass and scale timestamp;
+                # never attach old impedance to a measurement restored from storage.
+                last = self.values.get("epoch")
+                if (frame.raw[0] and self.last_final_seen is not None
+                        and 0 <= now-self.last_final_seen <= MATCH_WINDOW
+                        and last is not None and 0 <= last-frame.stamp <= MATCH_WINDOW
+                        and round(self.values["weight"]*100) == frame.mass):
+                    if not self.values.get("raw1"):
+                        self.values.update(zip(("raw1", "raw2", "raw3"), frame.raw))
+                        estimate(self.values, self.profile)
+                        _LOGGER.debug("Matched late impedance packet to final measurement")
+                        return True
+                    return False
+                # Ignore stale/out-of-order frames already associated with a completed weigh-in.
+                if last is not None and frame.stamp <= last:
+                    return False
+                if frame.raw[0]:
+                    if not self.pending or frame.stamp >= self.pending[1].stamp:
+                        self.pending = (now, frame)
             elif payload[11] == 0x40 or payload[10] in (1, 5, 0x0D, 0x15):
                 self.pending = None
+                self.last_final_seen = None
             return False
         last = self.values.get("epoch")
         if last == frame.stamp or (last is not None and 0 < last-frame.stamp < 60):
@@ -82,10 +114,12 @@ class Measurements:
         raw = (None, None, None)
         if self.pending:
             seen, previous = self.pending
-            if (previous.mass == frame.mass and 0 <= now-seen <= 25
-                    and 0 <= frame.stamp-previous.stamp <= 25):
+            if (previous.mass == frame.mass and 0 <= now-seen <= MATCH_WINDOW
+                    and 0 <= frame.stamp-previous.stamp <= MATCH_WINDOW):
                 raw = previous.raw
         self.pending = None
+        self.last_final_seen = now
+        _LOGGER.debug("Final measurement accepted; matching impedance present=%s", bool(raw[0]))
         stamp = datetime.fromtimestamp(frame.stamp, timezone.utc)
         # A scale whose clock is not synced can still report a valid weight.
         if abs((stamp-received_at).total_seconds()) > 86400:

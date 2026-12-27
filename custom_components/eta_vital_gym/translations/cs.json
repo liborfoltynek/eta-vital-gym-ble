@@ -93,5 +93,13 @@
         "name": "Odhad svalové hmoty"
       }
     }
+  },
+  "selector": {
+    "sex": {
+      "options": {
+        "male": "Muž",
+        "female": "Žena"
+      }
+    }
   }
 }

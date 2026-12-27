@@ -83,6 +83,39 @@ class DecoderTest(unittest.TestCase):
         for mass in (0,20001):
             self.assertFalse(self.m.feed(frame(mass=mass),0,NOW))
 
+    def test_late_impedance_completes_same_measurement(self):
+        self.assertTrue(self.m.feed(frame(), 0, NOW))
+        measurement_time = self.m.values["measured"]
+        self.assertIsNone(self.m.values["fat"])
+        self.assertTrue(self.m.feed(frame(stamp=STAMP-1, flag=0, raw=(4000, 5000, 100)), 1, NOW))
+        self.assertEqual(self.m.values["impedance"], 400)
+        self.assertEqual(self.m.values["measured"], measurement_time)
+        self.assertIsNone(self.m.values["delta"])
+        self.assertFalse(self.m.feed(frame(stamp=STAMP-1, flag=0, raw=(4000, 5000, 100)), 2, NOW))
+
+    def test_late_impedance_rejects_mismatch_and_timeout(self):
+        for delay, stamp, mass in [(26, STAMP, 8100), (1, STAMP-26, 8100), (1, STAMP, 8200)]:
+            m = Measurements(MAC)
+            m.feed(frame(), 0, NOW)
+            self.assertFalse(m.feed(frame(stamp=stamp, mass=mass, flag=0, raw=(4000, 5000, 100)), delay, NOW))
+            self.assertIsNone(m.values["raw1"])
+
+    def test_late_impedance_not_attached_after_new_session_or_restart(self):
+        self.m.feed(frame(), 0, NOW)
+        restored = Measurements(MAC, saved=self.m.values)
+        self.m.feed(frame(stamp=STAMP+1, phase=1, flag=0, mass=0), 1, NOW)
+        packet = frame(stamp=STAMP-1, flag=0, raw=(4000, 5000, 100))
+        for m in (self.m, restored):
+            self.assertFalse(m.feed(packet, 2, NOW))
+            self.assertIsNone(m.values["raw1"])
+
+    def test_empty_impedance_does_not_replace_valid_packet(self):
+        self.m.feed(frame(stamp=STAMP-2, flag=0, raw=(4000, 5000, 100)), 1, NOW)
+        self.m.feed(frame(stamp=STAMP-1, flag=0, raw=(0, 0, 0)), 2, NOW)
+        self.assertTrue(self.m.feed(frame(), 3, NOW))
+        self.assertEqual(self.m.values["impedance"], 400)
+
+
 class DiscoveryTest(unittest.TestCase):
     def test_exact_name(self):
         self.assertTrue(is_supported_scale("ETA777990000", MAC, {}))

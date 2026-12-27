@@ -93,5 +93,13 @@
         "name": "Estimated muscle mass"
       }
     }
+  },
+  "selector": {
+    "sex": {
+      "options": {
+        "male": "Male",
+        "female": "Female"
+      }
+    }
   }
 }

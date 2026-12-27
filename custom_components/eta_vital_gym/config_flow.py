@@ -4,6 +4,7 @@ import re
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
+from homeassistant.helpers import selector
 
 from .const import DOMAIN, MODEL
 from .discovery import is_supported_scale
@@ -14,12 +15,23 @@ MAC = re.compile(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}")
 def profile_schema(defaults):
     return {
         vol.Required("composition", default=defaults.get("composition", False)): bool,
-        vol.Required("sex", default=defaults.get("sex", "male")): vol.In(["male", "female"]),
-        vol.Required("height_cm", default=defaults.get("height_cm", 170)): vol.All(
-            vol.Coerce(int), vol.Range(min=90, max=220)),
-        vol.Required("age", default=defaults.get("age", 18)): vol.All(
-            vol.Coerce(int), vol.Range(min=18, max=99)),
+        vol.Required("sex", default=defaults.get("sex", "male")): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=["male", "female"],
+                                          mode=selector.SelectSelectorMode.DROPDOWN,
+                                          translation_key="sex")),
+        vol.Required("height_cm", default=defaults.get("height_cm", 170)): selector.NumberSelector(
+            selector.NumberSelectorConfig(min=90, max=220, step=1,
+                                          mode=selector.NumberSelectorMode.BOX)),
+        vol.Required("age", default=defaults.get("age", 18)): selector.NumberSelector(
+            selector.NumberSelectorConfig(min=18, max=99, step=1,
+                                          mode=selector.NumberSelectorMode.BOX)),
     }
+
+
+def normalize_profile(user_input):
+    """Number selectors return floats; keep integer profile settings."""
+    return {**user_input, "height_cm": int(user_input["height_cm"]),
+            "age": int(user_input["age"])}
 
 
 class EtaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -40,7 +52,7 @@ class EtaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_confirm(self, user_input=None):
         if user_input is not None:
-            return self.async_create_entry(title="ETA Vital Gym", data={"address": self.address, **user_input})
+            return self.async_create_entry(title="ETA Vital Gym", data={"address": self.address, **normalize_profile(user_input)})
         return self.async_show_form(step_id="confirm", data_schema=vol.Schema(profile_schema({})))
 
     async def async_step_user(self, user_input=None):
@@ -52,7 +64,7 @@ class EtaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 await self.async_set_unique_id(address)
                 self._abort_if_unique_id_configured()
-                return self.async_create_entry(title="ETA Vital Gym", data={**user_input, "address": address})
+                return self.async_create_entry(title="ETA Vital Gym", data={**normalize_profile(user_input), "address": address})
         return self.async_show_form(step_id="user", data_schema=vol.Schema({
             vol.Required("address"): str, **profile_schema(user_input or {})
         }), errors=errors)
@@ -66,6 +78,6 @@ class EtaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 class EtaOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            return self.async_create_entry(title="", data=normalize_profile(user_input))
         return self.async_show_form(step_id="init", data_schema=vol.Schema(
             profile_schema({**self.config_entry.data, **self.config_entry.options})))

@@ -5,6 +5,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, Sen
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.core import callback
+from homeassistant.helpers.entity import EntityCategory
 
 from .const import DOMAIN
 from .decoder import COMPOSITION_KEYS
@@ -50,6 +51,7 @@ class EtaSensor(SensorEntity):
         if key in ("weight", "pulse", "bmi", *COMPOSITION_KEYS):
             self._attr_state_class = SensorStateClass.MEASUREMENT
         if key.startswith("raw"):
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
             self._attr_entity_registry_enabled_default = False
 
     @property
