@@ -39,26 +39,46 @@ def decode(address: str, data: bytes) -> Frame | None:
 COMPOSITION_KEYS = ("impedance", "fat", "water", "muscle", "fat_kg", "lean", "muscle_kg")
 
 
+def _composition(sample: dict, profile: BodyCompositionProfile) -> dict | None:
+    """Calculate all composition values from one actual measurement."""
+    try:
+        when = datetime.fromisoformat(sample["measured"])
+        kg = sample["weight"]
+        z = sample["raw1"] / 10
+        result = calculate_body_composition(profile, BodyMeasurement(kg, z, when))
+    except (ValueError, TypeError, ArithmeticError, KeyError):
+        return None
+    return dict(impedance=z, fat=result.body_fat_percent,
+                water=result.body_water_percent, muscle=round(result.muscle_mass_kg*100/kg, 1),
+                fat_kg=result.body_fat_mass_kg, lean=result.lean_body_mass_kg,
+                muscle_kg=result.muscle_mass_kg)
+
+
 def estimate(values: dict, profile: BodyCompositionProfile | None) -> None:
-    for key in (*COMPOSITION_KEYS, "bmi"):
+    """Update BMI; keep composition from the last successful impedance measurement."""
+    for key in (*COMPOSITION_KEYS, "bmi", "composition_measured"):
         values[key] = None
     if not profile or not values.get("weight"):
         return
     kg = values["weight"]
     values["bmi"] = (round(kg * 100) * 1000 // profile.height_cm**2) / 10
-    raw = values.get("raw1")
-    if not raw:
-        return
-    try:
-        when = datetime.fromisoformat(values["measured"])
-        z = raw / 10
-        result = calculate_body_composition(profile, BodyMeasurement(kg, z, when))
-    except (ValueError, TypeError, ArithmeticError, KeyError):
-        return
-    values.update(impedance=z, fat=result.body_fat_percent,
-                  water=result.body_water_percent, muscle=round(result.muscle_mass_kg*100/kg, 1),
-                  fat_kg=result.body_fat_mass_kg, lean=result.lean_body_mass_kg,
-                  muscle_kg=result.muscle_mass_kg)
+
+    # A complete, valid new sample replaces the previous one. Do not recalculate
+    # composition using the latest weight together with an older impedance.
+    if values.get("raw1"):
+        sample = {key: values.get(key) for key in ("weight", "raw1", "measured")}
+        result = _composition(sample, profile)
+        if result is not None:
+            values["composition_sample"] = sample
+            values.update(result, composition_measured=sample["measured"])
+            return
+
+    # Restore a previous complete sample (including across restart).
+    sample = values.get("composition_sample")
+    if isinstance(sample, dict):
+        result = _composition(sample, profile)
+        if result is not None:
+            values.update(result, composition_measured=sample["measured"])
 
 
 class Measurements:
@@ -126,8 +146,10 @@ class Measurements:
             stamp = received_at
         kg = frame.mass / 100
         old = self.values.get("weight")
+        composition_sample = self.values.get("composition_sample")
         self.values = dict(weight=kg, pulse=frame.pulse, epoch=frame.stamp,
                            measured=stamp.isoformat(), delta=None if old is None else round(kg-old, 2),
-                           raw1=raw[0], raw2=raw[1], raw3=raw[2])
+                           raw1=raw[0], raw2=raw[1], raw3=raw[2],
+                           composition_sample=composition_sample)
         estimate(self.values, self.profile)
         return True

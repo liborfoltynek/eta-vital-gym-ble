@@ -3,7 +3,7 @@
 Experimental local Bluetooth LE integration for ETA Vital Gym 7779 90000 (BLE name `ETA777990000`).
 No cloud, vendor account or mobile app required. This is an independent community project, not affiliated with ETA.
 
-**Status: 0.5.0-beta.3 — development preview.** Manual setup, automatic discovery, measurement reception and restoration after an update/restart were verified on one physical scale. Impedance data can occasionally be missing. Compatibility with other models is unverified.
+**Status: 0.5.0-beta.4 — development preview.** Manual setup, automatic discovery, measurement reception and restoration after an update/restart were verified on one physical scale. Impedance data can occasionally be missing. Compatibility with other models is unverified.
 
 ## Features
 
@@ -13,7 +13,7 @@ No cloud, vendor account or mobile app required. This is an independent communit
 - Per-device Bluetooth address, configurable adult profile, Czech and English translations.
 - Passive Bluetooth advertisement reception, including via supported Bluetooth proxies.
 
-The scale may stop advertising measurements while connected to ETA Body Balance. Close that app (or temporarily disable phone Bluetooth) during weigh-ins if updates are missing. If the scale does not expose a matching impedance payload in the same measurement, composition estimates remain unknown. The estimates use the MIT-licensed Eufy P3 algorithm; they are not ETA's official values or medical measurements. Only kg mode and one profile per scale are supported. Any person using the scale can update its sensors.
+The scale may stop advertising measurements while connected to ETA Body Balance. Close that app (or temporarily disable phone Bluetooth) during weigh-ins if updates are missing. A weight-only measurement updates weight, BMI and weight change without replacing the last valid composition estimates. The Last body composition measurement sensor gives their actual measurement time. With no valid composition measurement yet, estimates remain unknown. The estimates use the MIT-licensed Eufy P3 algorithm; they are not ETA's official values or medical measurements. Only kg mode and one profile per scale are supported. Any person using the scale can update its sensors.
 
 ## Installation (development preview)
 
@@ -44,4 +44,4 @@ The local integration never sends health measurements to the cloud. Profile sett
 
 ## Česky
 
-Neoficiální integrace pro váhu ETA Vital Gym 7779 90000. Váhu probuďte a v Nastavení → Zařízení a služby vyhledejte ETA Vital Gym BLE; případně zadejte MAC adresu ručně. Pokud používáte mobilní aplikaci ETA, může během připojení rušit příjem veřejných Bluetooth paketů. Tělesné složení je experimentální odhad z předpokládané impedance a profilu, bez cloudu. Tato verze je vývojová. Ruční konfigurace, automatické rozpoznání a příjem měření byly ověřeny na jedné váze. Pokud chybí paket s impedancí, odhady zůstanou neznámé; podpora opožděného paketu ještě čeká na praktické ověření.
+Neoficiální integrace pro váhu ETA Vital Gym 7779 90000. Váhu probuďte a v Nastavení → Zařízení a služby vyhledejte ETA Vital Gym BLE; případně zadejte MAC adresu ručně. Pokud používáte mobilní aplikaci ETA, může během připojení rušit příjem veřejných Bluetooth paketů. Tělesné složení je experimentální odhad z předpokládané impedance a profilu, bez cloudu. Tato verze je vývojová. Ruční konfigurace, automatické rozpoznání a příjem měření byly ověřeny na jedné váze. Pokud chybí paket s impedancí, zachovají se poslední platné odhady a jejich čas, bez přepočtu podle nové hmotnosti. Před prvním platným měřením zůstanou odhady neznámé. Toto chování je otestované automaticky.

@@ -10,7 +10,7 @@ name = "custom_components.eta_vital_gym"
 package = types.ModuleType(name)
 package.__path__ = [str(Path(__file__).resolve().parents[1] / "custom_components" / "eta_vital_gym")]
 sys.modules[name] = package
-from custom_components.eta_vital_gym.decoder import Measurements, decode
+from custom_components.eta_vital_gym.decoder import COMPOSITION_KEYS, Measurements, decode
 from custom_components.eta_vital_gym.discovery import is_supported_scale
 from custom_components.eta_vital_gym.body_composition import BodyCompositionProfile, Sex
 
@@ -49,8 +49,9 @@ class DecoderTest(unittest.TestCase):
         self.assertTrue(self.m.feed(frame(),1,NOW))
         self.assertEqual(self.m.values["impedance"],400)
         self.assertIsNotNone(self.m.values["fat"])
+        previous_fat = self.m.values["fat"]
         self.assertTrue(self.m.feed(frame(stamp=STAMP+60,pulse=0),61,NOW))
-        self.assertIsNone(self.m.values["fat"])
+        self.assertEqual(self.m.values["fat"], previous_fat)
         self.assertIsNone(self.m.values["pulse"])
 
     def test_mismatch_and_timeout(self):
@@ -114,6 +115,57 @@ class DecoderTest(unittest.TestCase):
         self.m.feed(frame(stamp=STAMP-1, flag=0, raw=(0, 0, 0)), 2, NOW)
         self.assertTrue(self.m.feed(frame(), 3, NOW))
         self.assertEqual(self.m.values["impedance"], 400)
+
+
+    def test_weight_only_retains_complete_composition_and_timestamp(self):
+        self.m.feed(frame(stamp=STAMP-1, flag=0, raw=(4000, 5000, 100)), 0, NOW)
+        self.m.feed(frame(), 1, NOW)
+        old = {key: self.m.values[key] for key in COMPOSITION_KEYS}
+        composition_time = self.m.values["composition_measured"]
+        old_bmi = self.m.values["bmi"]
+        self.assertTrue(self.m.feed(frame(stamp=STAMP+60, mass=8300), 61, NOW))
+        self.assertEqual(self.m.values["weight"], 83)
+        self.assertEqual(self.m.values["delta"], 2)
+        self.assertNotEqual(self.m.values["bmi"], old_bmi)
+        self.assertIsNone(self.m.values["raw1"])
+        self.assertEqual(self.m.values["composition_measured"], composition_time)
+        self.assertNotEqual(self.m.values["measured"], composition_time)
+        self.assertEqual({key: self.m.values[key] for key in COMPOSITION_KEYS}, old)
+
+        restored = Measurements(MAC, self.m.profile, self.m.values)
+        self.assertEqual({key: restored.values[key] for key in COMPOSITION_KEYS}, old)
+        self.assertEqual(restored.values["composition_measured"], composition_time)
+
+        self.m.feed(frame(stamp=STAMP+119, mass=8400, flag=0, raw=(4200, 5000, 100)), 120, NOW)
+        self.m.feed(frame(stamp=STAMP+120, mass=8400), 121, NOW)
+        self.assertEqual(self.m.values["impedance"], 420)
+        self.assertEqual(self.m.values["composition_measured"], self.m.values["measured"])
+
+    def test_invalid_impedance_keeps_previous_composition(self):
+        self.m.feed(frame(flag=0, raw=(4000, 5000, 100)), 0, NOW)
+        self.m.feed(frame(), 1, NOW)
+        previous = self.m.values["composition_measured"]
+        self.m.feed(frame(stamp=STAMP+59, flag=0, raw=(10, 5000, 100)), 60, NOW)
+        self.m.feed(frame(stamp=STAMP+60), 61, NOW)
+        self.assertEqual(self.m.values["impedance"], 400)
+        self.assertEqual(self.m.values["composition_measured"], previous)
+
+    def test_first_weight_only_has_no_composition(self):
+        self.m.feed(frame(), 0, NOW)
+        self.assertIsNone(self.m.values["composition_measured"])
+        self.assertTrue(all(self.m.values[key] is None for key in COMPOSITION_KEYS))
+
+    def test_upgrade_restores_previous_complete_sample(self):
+        self.m.feed(frame(flag=0, raw=(4000, 5000, 100)), 0, NOW)
+        self.m.feed(frame(), 1, NOW)
+        saved = dict(self.m.values)
+        saved.pop("composition_sample")
+        saved.pop("composition_measured")
+        upgraded = Measurements(MAC, self.m.profile, saved)
+        self.assertEqual(upgraded.values["composition_measured"], saved["measured"])
+        upgraded.feed(frame(stamp=STAMP+60, mass=8200), 61, NOW)
+        self.assertEqual(upgraded.values["impedance"], 400)
+        self.assertEqual(upgraded.values["composition_measured"], saved["measured"])
 
 
 class DiscoveryTest(unittest.TestCase):

@@ -16,6 +16,7 @@ FIELDS = [
     ("bmi", "BMI", None, 1, "human"),
     ("delta", "Weight change", "kg", 2, "delta"),
     ("measured", "Last measurement", None, None, "clock-outline"),
+    ("composition_measured", "Last body composition", None, None, "clock-check-outline"),
     ("raw1", "Raw 1", None, 0, "pound"),
     ("raw2", "Raw 2", None, 0, "pound"),
     ("raw3", "Raw 3", None, 0, "pound"),
@@ -46,7 +47,7 @@ class EtaSensor(SensorEntity):
                                             name="ETA Vital Gym")
         if key == "weight":
             self._attr_device_class = SensorDeviceClass.WEIGHT
-        if key == "measured":
+        if key in ("measured", "composition_measured"):
             self._attr_device_class = SensorDeviceClass.TIMESTAMP
         if key in ("weight", "pulse", "bmi", *COMPOSITION_KEYS):
             self._attr_state_class = SensorStateClass.MEASUREMENT
@@ -57,7 +58,7 @@ class EtaSensor(SensorEntity):
     @property
     def native_value(self):
         value = self.hub.measurements.values.get(self.key)
-        if self.key == "measured" and value:
+        if self.key in ("measured", "composition_measured") and value:
             return datetime.fromisoformat(value)
         return value
 

@@ -91,6 +91,9 @@
       },
       "muscle_kg": {
         "name": "Odhad svalové hmoty"
+      },
+      "composition_measured": {
+        "name": "Poslední měření tělesného složení"
       }
     }
   },
