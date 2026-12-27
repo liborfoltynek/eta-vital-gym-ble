@@ -11,6 +11,7 @@ package = types.ModuleType(name)
 package.__path__ = [str(Path(__file__).resolve().parents[1] / "custom_components" / "eta_vital_gym")]
 sys.modules[name] = package
 from custom_components.eta_vital_gym.decoder import Measurements, decode
+from custom_components.eta_vital_gym.discovery import is_supported_scale
 from custom_components.eta_vital_gym.body_composition import BodyCompositionProfile, Sex
 
 MAC = "C1:11:22:33:44:55"
@@ -81,6 +82,28 @@ class DecoderTest(unittest.TestCase):
     def test_zero_and_out_of_range(self):
         for mass in (0,20001):
             self.assertFalse(self.m.feed(frame(mass=mass),0,NOW))
+
+class DiscoveryTest(unittest.TestCase):
+    def test_exact_name(self):
+        self.assertTrue(is_supported_scale("ETA777990000", MAC, {}))
+
+    def test_nameless_advertisements(self):
+        for packet in (frame(), frame(phase=0x0D, flag=0, mass=0),
+                       frame(phase=0x65, flag=0, raw=(4000, 5000, 100))):
+            for name in (None, MAC):
+                self.assertTrue(is_supported_scale(name, MAC, {0xCF64: packet}))
+
+    def test_unrelated_advertisements(self):
+        for address, manufacturer_data in (
+            (MAC, {0x1234: frame()}),
+            (MAC, {0xCF64: b"\x00" * 17}),
+            ("C1:12:22:33:44:55", {0xCF64: frame()}),
+            (MAC, {0xCF64: frame(phase=0xFF, flag=0)}),
+            (MAC, {0xCF64: frame(flag=0, phase=0x65)}),
+            (MAC, {0xCF64: frame()[:-1]}),
+        ):
+            self.assertFalse(is_supported_scale("Other device", address, manufacturer_data))
+
 
 if __name__=="__main__":
     unittest.main()

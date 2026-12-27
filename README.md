@@ -3,7 +3,7 @@
 Experimental local Bluetooth LE integration for ETA Vital Gym 7779 90000 (BLE name `ETA777990000`).
 No cloud, vendor account or mobile app required. This is an independent community project, not affiliated with ETA.
 
-**Status: 0.5.0-beta.1 — development preview.** The previous personal YAML version was tested on one physical scale. The generic config-entry setup in this repository has automated decoder tests but has not yet been tested on a running Home Assistant installation. Compatibility with other models is unverified.
+**Status: 0.5.0-beta.2 — development preview.** Manual config-entry setup and measurement reception were tested on one physical scale. Automatic discovery of nameless advertisements is experimental and needs a live test. Compatibility with other models is unverified.
 
 ## Features
 
@@ -19,13 +19,13 @@ The scale may stop advertising measurements while connected to ETA Body Balance.
 
 1. Copy the directory `custom_components/eta_vital_gym` to the corresponding directory in your Home Assistant configuration.
 2. Restart Home Assistant.
-3. Wake the scale. Add ETA Vital Gym BLE from Devices & Services when discovered, or add it manually using its BLE MAC address.
+3. Wake the scale. Add ETA Vital Gym BLE from Devices & Services when discovered, or add it manually using its BLE MAC address. Discovery matches the advertised model name or an observed manufacturer-data format; other units are unverified.
 4. Enable body composition only if desired and enter the correct profile. Use the integration's options to change it later. The raw diagnostic entities are disabled by default.
 5. Weigh yourself and compare the completed weight and pulse with the scale display.
 
 A Bluetooth integration with a working adapter in range is required. The initial target is HA 2026.8 and later; the minimum supported version has not yet been verified.
 
-Once this project has a public release, use HACS → Custom repositories → Integration and enter its repository URL. The project is not yet listed in the default HACS catalog.
+To install a public release, use HACS → Custom repositories → Integration and enter its repository URL. The project is not yet listed in the default HACS catalog.
 
 ## Updating from the original private YAML prototype
 
@@ -33,7 +33,7 @@ Back up the configuration and old component first. Remove only the `- platform: 
 
 ## Development
 
-Run `python -m unittest discover -s tests -v` from the repository root. Tests exercise the parser with synthetic samples, including duplicates, incomplete phases, mismatched data and restoration. GitHub Actions also run HACS validation and Hassfest; their results need to be verified after publishing. HA config-flow and lifecycle testing on actual hardware are outstanding.
+Run `python -m unittest discover -s tests -v` from the repository root. Tests exercise the parser with synthetic samples, including duplicates, incomplete phases, mismatched data and restoration. GitHub Actions also run HACS validation and Hassfest; their results are available under GitHub Actions. Manual configuration and reception have been verified on one scale; automatic discovery and further lifecycle testing remain outstanding.
 
 Before submission to the default HACS catalog, set the project's GitHub links and code owner, verify both workflows, add branding as required and publish a GitHub release. See the [HACS publication checklist](https://www.hacs.xyz/docs/publish/include/).
 
@@ -44,4 +44,4 @@ The local integration never sends health measurements to the cloud. Profile sett
 
 ## Česky
 
-Neoficiální integrace pro váhu ETA Vital Gym 7779 90000. Váhu probuďte a v Nastavení → Zařízení a služby vyhledejte ETA Vital Gym BLE; případně zadejte MAC adresu ručně. Pokud používáte mobilní aplikaci ETA, může během připojení rušit příjem veřejných Bluetooth paketů. Tělesné složení je experimentální odhad z předpokládané impedance a profilu, bez cloudu. Tato verze je vývojová. Otestované je dekódování, nikoli celý nový instalační postup na skutečném HA.
+Neoficiální integrace pro váhu ETA Vital Gym 7779 90000. Váhu probuďte a v Nastavení → Zařízení a služby vyhledejte ETA Vital Gym BLE; případně zadejte MAC adresu ručně. Pokud používáte mobilní aplikaci ETA, může během připojení rušit příjem veřejných Bluetooth paketů. Tělesné složení je experimentální odhad z předpokládané impedance a profilu, bez cloudu. Tato verze je vývojová. Ruční konfigurace a příjem měření byly ověřeny na jedné váze; automatické rozpoznání a další testy zatím čekají na ověření.

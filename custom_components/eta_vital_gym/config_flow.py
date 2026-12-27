@@ -6,6 +6,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 
 from .const import DOMAIN, MODEL
+from .discovery import is_supported_scale
 
 MAC = re.compile(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}")
 
@@ -28,7 +29,8 @@ class EtaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self.address = None
 
     async def async_step_bluetooth(self, discovery_info):
-        if discovery_info.name != MODEL:
+        if not is_supported_scale(discovery_info.name, discovery_info.address,
+                                  discovery_info.manufacturer_data):
             return self.async_abort(reason="unsupported")
         self.address = discovery_info.address.upper()
         await self.async_set_unique_id(self.address)

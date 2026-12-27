@@ -4,7 +4,11 @@
   "bluetooth": [
     {
       "local_name": "ETA777990000",
-      "manufacturer_id": 53092
+      "connectable": false
+    },
+    {
+      "manufacturer_id": 53092,
+      "connectable": false
     }
   ],
   "codeowners": [
@@ -18,5 +22,5 @@
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/liborfoltynek/eta-vital-gym-ble/issues",
-  "version": "0.5.0-beta.1"
+  "version": "0.5.0-beta.2"
 }
